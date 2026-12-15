@@ -1,6 +1,34 @@
 // The deployed web app writes submissions to the private campaign Sheet.
 const endpoint = 'https://script.google.com/macros/s/AKfycbz6XlcvAo0SZdDBjc8TN6AK39R2Se0LY_-kTM3I64WjRuEmmz5LBMsxAdv9Uav32LIv-g/exec';
 const sizeOptions = ['Just me', '2–10', '11–50', '51–200', '201–500', '501+'];
+const industries = [
+  ['Agriculture, forestry & fishing', 'farming crops livestock aquaculture'],
+  ['Mining, oil & gas', 'extraction quarrying petroleum'],
+  ['Energy, utilities & waste', 'power solar renewable electricity water sewage recycling environmental'],
+  ['Construction & trades', 'building contractor plumbing electrical carpentry HVAC'],
+  ['Manufacturing & industrial goods', 'factory machinery textiles chemicals packaging aerospace automotive'],
+  ['Food & beverage production', 'food processing dairy bakery brewery'],
+  ['Wholesale, distribution & import/export', 'trading suppliers procurement'],
+  ['Retail & e-commerce', 'shop store online marketplace D2C grocery fashion'],
+  ['Transportation, logistics & warehousing', 'freight shipping delivery courier fleet aviation maritime'],
+  ['Hospitality, travel & tourism', 'hotel resort accommodation tours'],
+  ['Restaurants, catering & food service', 'cafe dining cloud kitchen'],
+  ['Software, IT & cybersecurity', 'technology tech SaaS AI data internet cloud app computer'],
+  ['Telecommunications', 'telecom broadband mobile network ISP'],
+  ['Banking, finance, insurance & fintech', 'investment payments lending wealth financial credit'],
+  ['Real estate & property services', 'brokerage leasing facilities property management'],
+  ['Professional & business services', 'consulting legal accounting audit HR recruitment agency BPO outsourcing engineering architecture'],
+  ['Marketing, advertising & design', 'branding PR creative agency communications research'],
+  ['Media, publishing & entertainment', 'film television music gaming news journalism production'],
+  ['Education & training', 'school university coaching edtech childcare tutoring'],
+  ['Healthcare & social care', 'hospital clinic dental medical nursing mental health eldercare'],
+  ['Pharmaceuticals, biotech & medical devices', 'drug life sciences diagnostics laboratory healthtech'],
+  ['Arts, culture, sports & recreation', 'museum events fitness gym leisure performing arts'],
+  ['Personal, household & repair services', 'salon beauty wellness laundry cleaning maintenance mechanic pets veterinary'],
+  ['Government, public services & defence', 'public administration military municipality embassy'],
+  ['Nonprofits, associations & social enterprises', 'NGO charity foundation community membership union religious international organization']
+];
+const normalize = text => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 const regionCodes = 'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW'.split(' ');
 const regionNames = new Intl.DisplayNames(['en'], {type: 'region'});
 const countries = regionCodes.map(code => ({code, name: regionNames.of(code)}))
@@ -10,6 +38,7 @@ const steps = [
   {key: 'business', title: 'What’s your company name?', auto: 'organization', max: 120, placeholder: 'Company name'},
   {key: 'email', title: 'How can we contact you?', hint: 'We’ll use this email to follow up about your challenge.', type: 'email', auto: 'email', max: 200, placeholder: 'you@company.com'},
   {key: 'companySize', title: 'What’s your company size?', hint: 'Select the range that best fits your team.', type: 'size'},
+  {key: 'industry', title: 'What industry are you in?', hint: 'Start typing and select the closest match, or describe your industry under Other.', type: 'industry'},
   {key: 'country', title: 'Where is your company based?', hint: 'Start typing your country or territory, then select a match.', type: 'country'},
   {key: 'challenge', title: 'What’s the most urgent problem you want to fix?', hint: 'Think of a problem your team has run into recently. Tell us what happened and what it’s costing you in time or effort. A sentence is enough. Please leave out confidential details.', type: 'textarea', max: 1800, placeholder: 'We keep losing track of…'}
 ];
@@ -23,6 +52,8 @@ const advance = select('#advance');
 const result = select('#result');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const answers = {};
+let industryQuery = '';
+let customIndustry = '';
 let index = 0;
 let submitting = false;
 
@@ -42,7 +73,8 @@ function showError(message) {
   error.textContent = message;
   error.hidden = false;
   const step = steps[index];
-  const input = question.querySelector('input:not([type="radio"]), textarea');
+  const input = question.querySelector('.industry-other:not([hidden]) input') ||
+    question.querySelector('input:not([type="radio"]), textarea');
   if (input && step.type !== 'country') input.setAttribute('aria-invalid', 'true');
   const target = input || question.querySelector('input[type="radio"]');
   target?.focus();
@@ -76,7 +108,6 @@ function countryPicker() {
   options.setAttribute('aria-describedby', 'question-hint');
   const status = element('p', 'country-status');
   status.setAttribute('aria-live', 'polite');
-  const normalize = text => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
   const aliases = {GB: 'UK Britain', US: 'USA America', AE: 'UAE', KR: 'South Korea', CZ: 'Czech Republic', TR: 'Turkey'};
   function populate() {
     const query = normalize(search.value.trim());
@@ -111,6 +142,69 @@ function countryPicker() {
   return group;
 }
 
+function industryPicker() {
+  const group = element('div');
+  const search = element('input', 'country-search');
+  search.type = 'search';
+  search.placeholder = 'Search industries';
+  search.setAttribute('aria-label', 'Search industries');
+  search.autocomplete = 'off';
+  search.value = industryQuery;
+  const options = element('div', 'country-list industry-list');
+  options.setAttribute('role', 'group');
+  options.setAttribute('aria-labelledby', 'question-title');
+  const status = element('p', 'country-status');
+  status.setAttribute('aria-live', 'polite');
+  const fallback = option('industry', 'Other', 'Other');
+  fallback.classList.add('industry-fallback');
+  const other = element('label', 'industry-other', 'Describe your industry');
+  const detail = element('input', 'answer');
+  detail.maxLength = 120;
+  detail.placeholder = 'Enter your industry';
+  detail.value = customIndustry;
+  detail.addEventListener('input', () => {
+    customIndustry = detail.value;
+    clearError();
+  });
+  other.append(detail);
+
+  function updateSelection() {
+    other.hidden = answers.industry !== 'Other';
+    detail.required = !other.hidden;
+  }
+
+  function populate() {
+    const query = normalize(industryQuery.trim());
+    const terms = query.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    const matches = query ? industries.filter(([name, keywords]) =>
+      terms.length && terms.every(term => normalize(name + ' ' + keywords).includes(term))
+    ).sort(([a], [b]) => Number(normalize(b).startsWith(query)) - Number(normalize(a).startsWith(query))) :
+      industries.filter(([name]) => name === answers.industry);
+    if (query && !matches.length) answers.industry = 'Other';
+    options.replaceChildren(...matches.slice(0, 8).map(([name]) => option('industry', name, name)));
+    options.scrollTop = 0;
+    fallback.querySelector('input').checked = answers.industry === 'Other';
+    status.textContent = matches.length > 8 ? 'Keep typing to narrow your search.' : '';
+    updateSelection();
+  }
+
+  group.addEventListener('change', updateSelection);
+  search.addEventListener('input', () => {
+    industryQuery = search.value;
+    delete answers.industry;
+    clearError();
+    populate();
+  });
+  search.addEventListener('keydown', event => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    (other.hidden ? group.querySelector('input[type="radio"]') : detail)?.focus();
+  });
+  group.append(search, status, options, fallback, other);
+  populate();
+  return group;
+}
+
 function render(direction = 0) {
   const step = steps[index];
   const title = element('h1', '', step.title);
@@ -130,6 +224,8 @@ function render(direction = 0) {
     question.append(choices);
   } else if (step.type === 'country') {
     question.append(countryPicker());
+  } else if (step.type === 'industry') {
+    question.append(industryPicker());
   } else {
     const input = element(step.type === 'textarea' ? 'textarea' : 'input', 'answer');
     if (input instanceof HTMLInputElement) input.type = step.type || 'text';
@@ -148,13 +244,21 @@ function render(direction = 0) {
     question.append(input);
   }
   clearError();
+  const finalStep = index === steps.length - 1;
+  select('#consent').hidden = !finalStep;
   back.hidden = index === 0;
-  advance.type = index === steps.length - 1 ? 'submit' : 'button';
-  advance.textContent = index === steps.length - 1 ? 'Submit challenge' : 'Continue';
+  advance.type = finalStep ? 'submit' : 'button';
+  advance.textContent = finalStep ? 'Submit challenge' : 'Continue';
   select('#step-count').textContent = `${index + 1} of ${steps.length}`;
+  select('#bar').max = steps.length;
   select('#bar').value = index + 1;
   if (direction) {
-    title.focus();
+    title.focus({preventScroll: true});
+    const progress = select('#progress');
+    if (progress.getBoundingClientRect().top < 0 ||
+        title.getBoundingClientRect().bottom > innerHeight - 110) {
+      progress.scrollIntoView({block: 'start'});
+    }
     if (!motion.matches) question.animate(
       [{opacity: .2, transform: `translateX(${direction * 12}px)`}, {opacity: 1, transform: 'none'}],
       {duration: 175, easing: 'ease-out'}
@@ -222,8 +326,10 @@ async function send() {
   showResult('pending');
   const payload = {
     ...answers,
+    industry: answers.industry === 'Other' ? customIndustry.trim() : answers.industry,
     countryName: regionNames.of(answers.country),
     first, latest, submittedFrom: location.pathname,
+    marketingOptIn: form.elements.marketingOptIn.checked,
     fax: form.elements.fax.value
   };
   try {
@@ -245,10 +351,14 @@ function proceed() {
   const step = steps[index];
   const input = form.elements[step.key];
   if (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) {
-    if (!['size', 'country'].includes(step.type)) answers[step.key] = input.value.trim();
+    if (!['size', 'country', 'industry'].includes(step.type)) answers[step.key] = input.value.trim();
   }
   if (!answers[step.key]) {
-    showError(['size', 'country'].includes(step.type) ? 'Select an option to continue.' : 'Enter an answer to continue.');
+    showError(['size', 'country', 'industry'].includes(step.type) ? 'Select an option to continue.' : 'Enter an answer to continue.');
+    return;
+  }
+  if (step.type === 'industry' && answers.industry === 'Other' && !customIndustry.trim()) {
+    showError('Enter your industry to continue.');
     return;
   }
   if (step.type === 'email' && (input.validity.typeMismatch || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(answers.email))) {
