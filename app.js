@@ -13,11 +13,15 @@ try {
   attributionStored = true;
 } catch { /* Direct form visits still capture their URL attribution. */ }
 
-for (const link of document.querySelectorAll('a[href="apply.html"]')) {
-  if (attributionStored) break;
+for (const link of document.querySelectorAll('a[href="apply.html?utm_source=website"]')) {
+  if (!attributionKeys.some(key => latest[key])) break;
+  // Keep an existing campaign touch when the visitor opens the form.
   const target = new URL(link.href);
-  for (const key of attributionKeys) {
-    if (latest[key]) target.searchParams.set('utm_' + key, latest[key]);
+  target.searchParams.delete('utm_source');
+  if (!attributionStored) {
+    for (const key of attributionKeys) {
+      if (latest[key]) target.searchParams.set('utm_' + key, latest[key]);
+    }
   }
   link.href = target.href;
 }

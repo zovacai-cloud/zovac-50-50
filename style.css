@@ -31,8 +31,9 @@ nav a:hover, .site-footer a:hover { color: var(--blue); }
 .accent { background: var(--blue); color: white; }
 .accent:hover { background: #1946ae; transform: translateY(-2px); }
 .text-link { font-weight: 700; color: var(--blue); text-decoration: underline; text-underline-offset: 4px; }
-.hero { display: grid; grid-template-columns: 1.13fr .87fr; align-items: center; gap: clamp(20px, 5vw, 72px); padding: clamp(44px, 8vw, 104px) 0; }
-.hero h1 { font-size: clamp(3.4rem, 7.45vw, 7.35rem); line-height: .88; font-weight: 700; text-transform: uppercase; }
+.hero { display: grid; grid-template-columns: minmax(0, 1.13fr) minmax(0, .87fr); align-items: center; gap: clamp(20px, 5vw, 72px); padding: clamp(36px, 6vw, 80px) 0; }
+.hero .intro { container-type: inline-size; }
+.hero h1 { font-size: clamp(1.75rem, 13.5cqi, 6rem); line-height: .88; font-weight: 700; text-transform: uppercase; }
 .hero h1 em { color: var(--blue); font-style: normal; }
 .hero p { margin-top: 24px; max-width: 49ch; font-size: clamp(1rem, 1.7vw, 1.22rem); }
 .actions { margin-top: 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 23px; }
@@ -92,7 +93,6 @@ section { border-top: 1px solid var(--line); padding: clamp(38px, 6vw, 76px) 0; 
 .site-footer { font-size: .9rem; color: var(--muted); margin-top: 24px; }
 @media (max-width: 780px) {
   .hero { gap: 22px; }
-  .hero h1 { font-size: clamp(2.6rem, 7.5vw, 4.8rem); }
   .demo, #share { grid-template-columns: 1fr; }
   .share-actions { flex-direction: row; justify-self: start; flex-wrap: wrap; }
 }
@@ -103,7 +103,6 @@ section { border-top: 1px solid var(--line); padding: clamp(38px, 6vw, 76px) 0; 
   .site-header .btn { font-size: .86rem; padding-inline: 13px; }
   .logo { font-size: 19px; }
   .hero, .flow, .rules { grid-template-columns: 1fr; }
-  .hero h1 { font-size: clamp(2.55rem, 11vw, 5rem); }
   .hero-art { aspect-ratio: 2.12 / 1; }
   .art-ring { inset: 9% 28%; }
   .art-piece { width: 17%; height: 36%; }
