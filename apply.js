@@ -36,7 +36,7 @@ const countries = regionCodes.map(code => ({code, name: regionNames.of(code)}))
 const steps = [
   {key: 'person', title: 'What’s your name?', hint: 'Tell us what you’d like us to call you.', auto: 'name', max: 90, placeholder: 'Your name'},
   {key: 'business', title: 'What’s your company name?', auto: 'organization', max: 120, placeholder: 'Company name'},
-  {key: 'email', title: 'How can we contact you?', hint: 'We’ll use this email to follow up about your challenge.', type: 'email', auto: 'email', max: 200, placeholder: 'you@company.com'},
+  {key: 'email', title: 'How can we contact you?', hint: 'Enter your email and WhatsApp number so we can follow up about your challenge.', type: 'email', auto: 'email', max: 200, placeholder: 'you@company.com'},
   {key: 'companySize', title: 'What’s your company size?', hint: 'Select the range that best fits your team.', type: 'size'},
   {key: 'industry', title: 'What industry are you in?', hint: 'Start typing and select the closest match, or describe your industry under Other.', type: 'industry'},
   {key: 'country', title: 'Where is your company based?', hint: 'Start typing your country or territory, then select a match.', type: 'country'},
@@ -56,6 +56,7 @@ let industryQuery = '';
 let customIndustry = '';
 let index = 0;
 let submitting = false;
+let marketingOptIn = true;
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -69,11 +70,11 @@ function clearError() {
   question.querySelector('[aria-invalid]')?.removeAttribute('aria-invalid');
 }
 
-function showError(message) {
+function showError(message, field) {
   error.textContent = message;
   error.hidden = false;
   const step = steps[index];
-  const input = question.querySelector('.industry-other:not([hidden]) input') ||
+  const input = field || question.querySelector('.industry-other:not([hidden]) input') ||
     question.querySelector('input:not([type="radio"]), textarea');
   if (input && step.type !== 'country') input.setAttribute('aria-invalid', 'true');
   const target = input || question.querySelector('input[type="radio"]');
@@ -242,6 +243,39 @@ function render(direction = 0) {
       clearError();
     });
     question.append(input);
+    if (step.type === 'email') {
+      const emailLabel = element('label', 'contact-label', 'Email address');
+      emailLabel.htmlFor = input.id = 'contact-email';
+      input.removeAttribute('aria-labelledby');
+      question.insertBefore(emailLabel, input);
+
+      const label = element('label', 'contact-label', 'WhatsApp number');
+      label.htmlFor = 'contact-whatsapp';
+      const phone = element('input', 'answer');
+      phone.id = 'contact-whatsapp';
+      phone.name = 'whatsapp';
+      phone.type = 'tel';
+      phone.autocomplete = 'tel';
+      phone.placeholder = '+91 98765 43210';
+      phone.maxLength = 32;
+      phone.required = true;
+      phone.value = answers.whatsapp || '';
+      phone.setAttribute('aria-describedby', 'phone-hint');
+      const hint = element('p', 'contact-note', 'Include the country code, such as +91 for India.');
+      hint.id = 'phone-hint';
+
+      const consent = element('label', 'contact-consent');
+      const optIn = element('input');
+      optIn.type = 'checkbox';
+      optIn.checked = marketingOptIn;
+      optIn.addEventListener('change', () => { marketingOptIn = optIn.checked; });
+      consent.append(optIn, element('span', '', 'Email me occasional ZOVAC guides and campaign updates. I can opt out by replying.'));
+      phone.addEventListener('input', () => {
+        answers.whatsapp = phone.value;
+        clearError();
+      });
+      question.append(label, phone, hint, consent);
+    }
   }
   clearError();
   const finalStep = index === steps.length - 1;
@@ -328,7 +362,7 @@ async function send() {
     industry: answers.industry === 'Other' ? customIndustry.trim() : answers.industry,
     countryName: regionNames.of(answers.country),
     first, latest, submittedFrom: location.pathname,
-    marketingOptIn: false,
+    marketingOptIn,
     fax: form.elements.fax.value
   };
   try {
@@ -363,6 +397,15 @@ function proceed() {
   if (step.type === 'email' && (input.validity.typeMismatch || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(answers.email))) {
     showError('Enter an email address like you@company.com.');
     return;
+  }
+  if (step.type === 'email') {
+    const phone = form.elements.whatsapp;
+    const normalized = phone.value.trim().replace(/[\s()-]/g, '');
+    if (!/^\+[1-9][0-9]{7,14}$/.test(normalized)) {
+      showError('Enter your WhatsApp number with the country code, such as +91.', phone);
+      return;
+    }
+    answers.whatsapp = normalized;
   }
   if (index === steps.length - 1) {
     send();
