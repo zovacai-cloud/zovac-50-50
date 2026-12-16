@@ -1,3 +1,13 @@
+if (location.protocol === 'file:') {
+  const player = document.querySelector('.hero-video iframe');
+  if (player) {
+    const message = document.createElement('p');
+    message.className = 'video-preview-message';
+    message.textContent = 'Open this page from a local web server to play the Project 50 ZOVAC video.';
+    player.replaceWith(message);
+  }
+}
+
 const here = new URL(location.href);
 const touch = {page: here.pathname, referrer: document.referrer ? new URL(document.referrer).hostname : ''};
 const attributionKeys = ['source', 'medium', 'campaign', 'content', 'term'];

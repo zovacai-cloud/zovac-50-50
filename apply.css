@@ -48,7 +48,6 @@ button, a { touch-action: manipulation; }
   justify-content: flex-end;
   overflow: hidden;
 }
-.campaign-label { margin-top: auto; font-size: .78rem; letter-spacing: .12em; font-weight: 800; color: #354782; }
 .campaign-title { font: 800 clamp(2.1rem, 4.1vw, 3.65rem)/1.02 Manrope, system-ui, sans-serif; letter-spacing: -.065em; margin-top: .75rem; }
 .campaign-title em { color: #314eae; font-style: normal; }
 .campaign-note { margin-top: 1rem; max-width: 28ch; color: #414b69; }
@@ -116,16 +115,6 @@ textarea.answer { min-height: 118px; resize: vertical; }
 .industry-fallback { margin: 8px 4px 0; }
 .industry-other { display: block; margin-top: 1rem; font-weight: 700; }
 .industry-other .answer { margin-top: .35rem; font-weight: 500; }
-#consent {
-  display: flex;
-  align-items: flex-start;
-  gap: .6rem;
-  margin-top: 1rem;
-  color: var(--muted);
-  font-size: .9rem;
-  cursor: pointer;
-}
-#consent input { flex: none; width: 1rem; height: 1rem; margin: .2em 0 0; accent-color: var(--blue); }
 .controls {
   position: sticky;
   bottom: 0;
@@ -138,7 +127,7 @@ textarea.answer { min-height: 118px; resize: vertical; }
   padding: .8rem 0 max(.8rem, env(safe-area-inset-bottom));
   background: white;
 }
-#question input, #question textarea, #consent input { scroll-margin-bottom: 90px; }
+#question input, #question textarea { scroll-margin-bottom: 90px; }
 button, .result a { min-height: 44px; padding: .63rem 1.1rem; cursor: pointer; border-radius: 100px; font-weight: 700; border: 1px solid transparent; }
 .primary { background: var(--blue); color: white; transition: background .15s, transform .15s; }
 .primary:hover { background: #1b46ae; }

@@ -245,7 +245,6 @@ function render(direction = 0) {
   }
   clearError();
   const finalStep = index === steps.length - 1;
-  select('#consent').hidden = !finalStep;
   back.hidden = index === 0;
   advance.type = finalStep ? 'submit' : 'button';
   advance.textContent = finalStep ? 'Submit challenge' : 'Continue';
@@ -295,7 +294,7 @@ function showResult(state) {
     actions.append(contact, review);
     result.append(actions);
   } else if (success) {
-    const link = element('a', 'back', 'Back to ZOVAC 50/50');
+    const link = element('a', 'back', 'Back to the campaign');
     link.href = 'index.html';
     result.append(link);
     const burst = element('div', 'burst');
@@ -329,7 +328,7 @@ async function send() {
     industry: answers.industry === 'Other' ? customIndustry.trim() : answers.industry,
     countryName: regionNames.of(answers.country),
     first, latest, submittedFrom: location.pathname,
-    marketingOptIn: form.elements.marketingOptIn.checked,
+    marketingOptIn: false,
     fax: form.elements.fax.value
   };
   try {
